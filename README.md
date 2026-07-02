@@ -1,6 +1,6 @@
 # Ancient Mob Sacrifice Finder
 
-An engine for calculating gear combinations to encounter Ancient Mobs.
+An engine for calculating gear combinations to encounter Ancient Mobs in Minecraft: Dungeons.
 
 ## Setup
 
