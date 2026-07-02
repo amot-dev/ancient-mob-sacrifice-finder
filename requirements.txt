@@ -1,0 +1,6 @@
+fastapi
+odfpy
+openpyxl
+pandas
+uvicorn
+
