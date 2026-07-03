@@ -215,6 +215,8 @@
                 select.value = '';
             });
             els.searchBtn.disabled = !hasMob;
+
+            if (hasMob) updateComponentDropdowns();
         });
 
         emptyToggles.forEach(toggle => {

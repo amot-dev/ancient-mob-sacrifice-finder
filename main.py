@@ -1,28 +1,30 @@
 from contextlib import asynccontextmanager
+import sys
+from time import perf_counter
 from fastapi import FastAPI, Query
 from fastapi.responses import FileResponse
 import pandas as pd
 from typing import Literal, cast
 
-from globals import mob_dict, RUNE_COLS, sheets_data
+from globals import CACHE_FULL_MOB, PREWARM_CACHE, logger, mob_dict, RUNE_COLS, sheets_data
 from models import CombinationResponse, ComponentsDict, ComponentsResponse, Item, RuneData
-from utility import fetch_valid_builds
+from utility import fetch_combinations, get_all_combinations_for_mob
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Loads the Excel file into memory ONCE when the server starts."""
+    """Loads the Excel file into memory when the server starts."""
     global sheets_data, mob_dict
-    print("Loading data.xlsx into memory...")
-    
+    logger.info("Loading data.xlsx into memory...")
+
     try:
         xls = pd.ExcelFile('data.xlsx')
     except FileNotFoundError:
-        print("CRITICAL ERROR: 'data.xlsx' not found. Shutting down.")
+        logger.error("Could not find 'data.xlsx'. Shutting down.")
         return
 
     # Load Items
-    for name in ['Melee Data', 'Ranged Data', 'Armour Data', 'Artifact Data']:
+    for name in ['Melee Data', 'Armour Data', 'Ranged Data', 'Artifact Data']:
         # Read columns A through J from the sheet, enforcing internal header names 'A', 'B', 'C', etc.
         df = pd.read_excel(xls, sheet_name=name, header=0, usecols="A:J", names=['A'] + RUNE_COLS) # pyright: ignore[reportUnknownMemberType]
 
@@ -51,7 +53,32 @@ async def lifespan(app: FastAPI):
         if name and name != '0' and name.lower() != 'nan':
             mob_dict[name] = cast(RuneData, {col: row[col] for col in RUNE_COLS})
 
-    print("Data successfully loaded! Ready for API requests.")
+    if CACHE_FULL_MOB and PREWARM_CACHE:
+        logger.info("Data successfully loaded!")
+
+        # Warm cache (and calculate size)
+        logger.info("Warming cache for all mobs...")
+        start_time = perf_counter()
+
+        total_bytes = 0
+        for mob_name in mob_dict.keys():
+            mob_list = get_all_combinations_for_mob(mob_name)
+            total_bytes += sys.getsizeof(mob_list)
+
+            for combination in mob_list:
+                total_bytes += sys.getsizeof(combination)
+                for key, value in combination.items():
+                    total_bytes += sys.getsizeof(key)
+                    total_bytes += sys.getsizeof(value)
+
+        # Convert bytes to gb for readability
+        gb_size = total_bytes / (1024 * 1024 * 1024)
+        end_time = perf_counter()
+        elapsed_seconds = end_time - start_time
+        logger.info(f"Cache warmed in {elapsed_seconds:.2f}s (using {round(gb_size, 2)}GB of memory)! Ready for API requests.")
+    else:
+        logger.info("Data successfully loaded! Ready for API requests.")
+
     yield
 
 
@@ -73,7 +100,7 @@ def get_mobs(expanded: bool = Query(False, description="Include rune requirement
 
 @app.get("/items")
 def get_items(
-    item_type: Literal["melee", "ranged", "armour", "artifact"] = Query(..., alias="type", description="The category of items to fetch"),
+    item_type: Literal["melee", "armour", "ranged", "artifact"] = Query(..., alias="type", description="The category of items to fetch"),
     expanded: bool = Query(False, description="Include runes")
 ):
     """Returns a list of items by category. Use expanded=true to see runes."""
@@ -92,12 +119,12 @@ def get_items(
 def get_combinations(
     mob: str = Query(..., description="The Ancient Mob you want to fight"),
     melee: str | None = None,
-    ranged: str | None = None,
     armour: str | None = None,
+    ranged: str | None = None,
     artifact: str | None = None,
     exclusive: bool = False
 ) -> CombinationResponse:
-    target_mob, results = fetch_valid_builds(mob, melee, ranged, armour, artifact, exclusive)
+    target_mob, results = fetch_combinations(mob, melee, armour, ranged, artifact, exclusive)
     return {
         "target_mob": target_mob,
         "total_combinations_found": len(results),
@@ -109,18 +136,18 @@ def get_combinations(
 def get_components(
     mob: str = Query(..., description="The Ancient Mob you want to fight"),
     melee: str | None = None,
-    ranged: str | None = None,
     armour: str | None = None,
+    ranged: str | None = None,
     artifact: str | None = None,
     exclusive: bool = False
 ) -> ComponentsResponse:
-    target_mob, results = fetch_valid_builds(mob, melee, ranged, armour, artifact, exclusive)
+    target_mob, results = fetch_combinations(mob, melee, armour, ranged, artifact, exclusive)
 
     # Extract unique items using sets, ignore "None", then sort alphabetically
     unique_components: ComponentsDict = {
         "Melee": sorted(list(set(r['Melee'] for r in results if str(r['Melee']).lower() != 'none'))),
-        "Ranged": sorted(list(set(r['Ranged'] for r in results if str(r['Ranged']).lower() != 'none'))),
         "Armour": sorted(list(set(r['Armour'] for r in results if str(r['Armour']).lower() != 'none'))),
+        "Ranged": sorted(list(set(r['Ranged'] for r in results if str(r['Ranged']).lower() != 'none'))),
         "Artifact": sorted(list(set(r['Artifact'] for r in results if str(r['Artifact']).lower() != 'none')))
     }
 

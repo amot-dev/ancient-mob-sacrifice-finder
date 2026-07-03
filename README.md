@@ -30,6 +30,15 @@ For production use, run with Gunicorn workers:
 gunicorn main:app -w 4 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000
 ```
 
+## Configuration & Caching Modes
+
+This application features a dual-engine architecture designed to scale from a lightweight local desktop tool to a high-performance backend service. You can control its behavior using the following environment variables:
+
+| Variable | Default | Description |
+| - | - | - |
+| `CACHE_FULL_MOB` | `false` | When `true`, the server routes queries through a global master cache, filtering pre-calculated results for zero-latency API responses. When `false`, it uses lazy evaluation, computing and caching only the exact queries requested. |
+| `PREWARM_CACHE` | `false` | *Requires `CACHE_FULL_MOB=true`*. When `true`, pegs the CPU at 100% during server startup to pre-calculate every possible valid build across all mobs. Takes roughly 10 minutes and uses 16GB of RAM. |
+
 ## Data Structure (`data.xlsx`)
 The system requires specific sheet names. Ensure these exist in your `data.xlsx`:
 
