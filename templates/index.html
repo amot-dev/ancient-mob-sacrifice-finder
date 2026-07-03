@@ -10,7 +10,7 @@
         ::-webkit-scrollbar-track { background: #f1f1f1; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-        
+
         select:disabled { opacity: 0.5; cursor: not-allowed; }
     </style>
 </head>
@@ -57,20 +57,6 @@
                         <option value="None">None (Empty Slot)</option>
                     </select>
                 </div>
-                
-                <div class="space-y-2">
-                    <div class="flex justify-between items-end">
-                        <label for="ranged" class="block text-sm font-semibold text-slate-700">Ranged</label>
-                        <label class="text-xs text-slate-500 flex items-center cursor-pointer hover:text-slate-800 transition-colors">
-                            <input type="checkbox" id="ranged-empty" disabled class="empty-toggle w-3 h-3 mr-1 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                            Empty Slot
-                        </label>
-                    </div>
-                    <select id="ranged" disabled class="component-filter w-full p-2 text-sm bg-slate-50 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:bg-slate-100">
-                        <option value="">Any</option>
-                        <option value="None">None (Empty Slot)</option>
-                    </select>
-                </div>
 
                 <div class="space-y-2">
                     <div class="flex justify-between items-end">
@@ -81,6 +67,20 @@
                         </label>
                     </div>
                     <select id="armour" disabled class="component-filter w-full p-2 text-sm bg-slate-50 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:bg-slate-100">
+                        <option value="">Any</option>
+                        <option value="None">None (Empty Slot)</option>
+                    </select>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex justify-between items-end">
+                        <label for="ranged" class="block text-sm font-semibold text-slate-700">Ranged</label>
+                        <label class="text-xs text-slate-500 flex items-center cursor-pointer hover:text-slate-800 transition-colors">
+                            <input type="checkbox" id="ranged-empty" disabled class="empty-toggle w-3 h-3 mr-1 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                            Empty Slot
+                        </label>
+                    </div>
+                    <select id="ranged" disabled class="component-filter w-full p-2 text-sm bg-slate-50 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:bg-slate-100">
                         <option value="">Any</option>
                         <option value="None">None (Empty Slot)</option>
                     </select>
@@ -106,14 +106,14 @@
                     Search Combinations
                 </button>
             </div>
-            
+
             <div id="messageBox" class="hidden p-4 rounded-lg text-sm"></div>
         </div>
 
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
             <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
                 <h2 class="text-lg font-semibold text-slate-800">Results <span id="resultCount" class="text-sm font-normal text-slate-500 ml-2">(0 found)</span></h2>
-                
+
                 <div class="flex items-center space-x-2 text-sm">
                     <button id="prevBtn" disabled class="px-3 py-1 border border-slate-300 rounded hover:bg-slate-100 disabled:opacity-50 transition-all">&larr;</button>
                     <span id="pageInfo" class="text-slate-600 font-medium">Page 1 of 1</span>
@@ -204,7 +204,7 @@
         // --- Event Listeners ---
         els.mob.addEventListener('change', async () => {
             const hasMob = !!els.mob.value;
-            
+
             // Toggle element states
             emptyToggles.forEach(select => {
                 select.disabled = !hasMob;
@@ -236,7 +236,7 @@
                 }
             });
         });
-        
+
         componentFilters.forEach(select => {
             select.addEventListener('focus', (e) => updateComponentDropdowns(e));
         });
@@ -351,7 +351,7 @@
                 allCombinations = data.results;
                 els.resultCount.textContent = `(${data.total_combinations_found.toLocaleString()} found)`;
                 currentPage = 1;
-                
+
                 renderTable();
                 hideMessage();
             } catch (err) {
@@ -373,7 +373,7 @@
                 els.exclusive,
                 els.searchBtn
             ];
-            
+
             inputs.forEach(el => {
                 el.disabled = isDisabled;
             });
@@ -387,7 +387,7 @@
         function hideLoading() {
             els.overlay.classList.add('hidden');
             setInputsDisabled(false);
-    
+
             // Re-check the Mob lock: if no mob is selected, re-disable filters
             if (!els.mob.value) {
                 componentFilters.forEach(f => f.disabled = true);
